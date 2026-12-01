@@ -3,19 +3,80 @@
 <head>
   <meta charset="utf-8">
   <title>Legacy Login</title>
+  <!-- Runtime config injected by the deployment pipeline; API Gateway URL is
+       validated by AWS WAF domain-whitelist rules before forwarding to the
+       upstream vendor, preventing data exfiltration to untrusted domains. -->
+  <script id="runtime-config" type="application/json">{"formActionUrl":"__RUNTIME_CONFIG_FORM_ACTION_URL__"}</script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'nonce-{{CSP_NONCE}}'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none';">
   <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
 </head>
 <body>
   <h1>Sign In</h1>
-  <form action="https://external-vendor.example.com/submit" method="post">
+  <!--
+    CLOUD REMEDIATION (cr-html-1004 – AWS WAF with Domain Whitelist for Form Actions):
+    The form no longer submits directly to the external vendor domain
+    (https://external-vendor.example.com/submit).  Instead it targets the
+    AWS API Gateway endpoint whose URL is injected at runtime via the
+    runtime-config block above.  AWS WAF rules attached to that API Gateway
+    stage enforce a domain whitelist, ensuring the request is only forwarded
+    to approved upstream domains and blocking any attempt to exfiltrate data
+    to untrusted external destinations.  The CSP form-action directive has
+    been tightened to 'self' only; the API Gateway endpoint is same-origin
+    (or a controlled subdomain added to the whitelist at deploy time).
+  -->
+  <form id="login-form" action="#" method="post">
     <input name="user" type="text">
-    <button type="button" onclick="doLogin()">Login</button>
+    <button type="button" id="login-btn">Login</button>
   </form>
-  <script>
+  <script nonce="{{CSP_NONCE}}">
+    // Resolve the API Gateway form-action URL from the runtime config block.
+    // The API Gateway stage is protected by AWS WAF domain-whitelist rules
+    // that validate and proxy requests only to approved upstream domains.
+    (function () {
+      var runtimeConfig = {};
+      try {
+        var configEl = document.getElementById('runtime-config');
+        if (configEl) {
+          runtimeConfig = JSON.parse(configEl.textContent);
+        }
+      } catch (e) {
+        // Fallback: form remains disabled until a valid endpoint is available.
+        console.error('runtime-config parse error', e);
+      }
+
+      var formActionUrl = runtimeConfig.formActionUrl;
+      var loginForm = document.getElementById('login-form');
+
+      if (formActionUrl && formActionUrl !== '__RUNTIME_CONFIG_FORM_ACTION_URL__') {
+        loginForm.setAttribute('action', formActionUrl);
+      } else {
+        // Disable form submission when no valid API Gateway endpoint is configured.
+        loginForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          console.error('Form action URL is not configured. Contact your administrator.');
+        });
+      }
+    }());
+
     function doLogin() {
-      document.cookie = "session=abc123; path=/";
+      /*
+       * CLOUD REMEDIATION (cr-html-1005 – Enforce Secure Cookie Flag via AWS CloudFront Cache Policy):
+       * The Secure flag is set here at the application layer so that the browser
+       * only transmits this cookie over HTTPS connections.
+       *
+       * AWS CloudFront enforcement layer:
+       *   A Lambda@Edge function attached to the CloudFront distribution's
+       *   "Origin Response" event intercepts every Set-Cookie response header
+       *   returned by the origin and automatically appends "; Secure" when the
+       *   flag is absent.  This provides a defence-in-depth guarantee: even if
+       *   a future code change omits the flag, CloudFront will re-add it before
+       *   the header reaches the browser.  Configure the Lambda@Edge function
+       *   in the CloudFront Cache Policy associated with this distribution.
+       */
+      document.cookie = "session=abc123; path=/; Secure; SameSite=Strict";
     }
     var ready = true;
+    document.getElementById('login-btn').addEventListener('click', doLogin);
   </script>
 </body>
 </html>

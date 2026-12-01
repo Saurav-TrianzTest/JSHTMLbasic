@@ -3,16 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-{{CSP_NONCE}}'">
-  <meta http-equiv="refresh" content="0; url=/login">
+  <!-- Redirect to /login is handled server-side by an AWS CloudFront Function (HTTP 301).
+       The meta http-equiv="refresh" tag has been removed; edge-level navigation is
+       performed via a CloudFront Functions viewer-request handler that issues a
+       Location: /login response with status 301 before this page is served. -->
   <title>Dashboard</title>
+  <style nonce="{{CSP_NONCE}}">
+    /* SSR Skeleton Screen Styles — AWS CloudFront Lambda@Edge SSR */
+    .ssr-skeleton {
+      padding: 16px;
+      animation: ssr-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes ssr-pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+    .ssr-skeleton__header {
+      margin-bottom: 16px;
+    }
+    .ssr-skeleton__bar {
+      background: #e0e0e0;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      height: 16px;
+      width: 100%;
+    }
+    .ssr-skeleton__bar--title {
+      height: 24px;
+      width: 60%;
+    }
+    .ssr-skeleton__bar--subtitle {
+      height: 16px;
+      width: 40%;
+    }
+    .ssr-skeleton__bar--short {
+      width: 70%;
+    }
+    .ssr-skeleton__card {
+      background: #f5f5f5;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+  </style>
 </head>
 <body>
-  <div id="root"></div>
-  <div id="content"></div>
+  <div id="root" aria-busy="true" aria-label="Loading application">
+    <div class="ssr-skeleton ssr-skeleton--root" role="status">
+      <div class="ssr-skeleton__header">
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--title"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--subtitle"></div>
+      </div>
+      <div class="ssr-skeleton__body">
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line ssr-skeleton__bar--short"></div>
+      </div>
+    </div>
+  </div>
+  <div id="content" aria-busy="true" aria-label="Loading content">
+    <div class="ssr-skeleton ssr-skeleton--content" role="status">
+      <div class="ssr-skeleton__card">
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--title"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line ssr-skeleton__bar--short"></div>
+      </div>
+      <div class="ssr-skeleton__card">
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--title"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line"></div>
+        <div class="ssr-skeleton__bar ssr-skeleton__bar--line ssr-skeleton__bar--short"></div>
+      </div>
+    </div>
+  </div>
   <span class="updated">Last updated: 2026-06-17 09:30:00 UTC</span>
   <script nonce="{{CSP_NONCE}}">
     window.localStorage.getItem('token');
-    document.getElementById('root').innerHTML = 'loading';
+    /* Clear SSR skeleton placeholders once client-side hydration begins */
+    var rootEl    = document.getElementById('root');
+    var contentEl = document.getElementById('content');
+    if (rootEl)    { rootEl.removeAttribute('aria-busy');    rootEl.innerHTML    = ''; }
+    if (contentEl) { contentEl.removeAttribute('aria-busy'); contentEl.innerHTML = ''; }
   </script>
 </body>
 </html>

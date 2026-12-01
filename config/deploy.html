@@ -2,15 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.google-analytics.com; style-src 'self' http://assets.example.com">
-  <meta name="api-key" content="hardcoded-secret-DO-NOT-USE-000000000000">
-  <meta name="build-version" content="2.4.1-build-20260617">
-  <link rel="stylesheet" href="http://assets.example.com/theme.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.google-analytics.com; style-src 'self' https://assets.example.com; upgrade-insecure-requests">
+  <meta name="api-key" content="__API_KEY__">
+  <meta name="build-version" content="#{BUILD_VERSION}#">
+  <link rel="stylesheet" href="https://assets.example.com/theme.css">
   <title>Deploy Config</title>
+  <link rel="preconnect" href="https://www.google-analytics.com">
+  <link rel="preconnect" href="https://cognito-idp.us-east-1.amazonaws.com">
+  <link rel="preconnect" href="https://{{CLOUDFRONT_DOMAIN}}">
   <script src="https://www.google-analytics.com/analytics.js"></script>
 </head>
 <body>
   <h1>Settings</h1>
-  <img src="images\icons\gear.png" alt="settings">
+  <img src="images/icons/gear.png" alt="settings">
 </body>
 </html>
